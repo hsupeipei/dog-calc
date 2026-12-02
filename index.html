@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>狗狗餐盤計算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 版面：單欄工具頁。上方餐盤結果，下方可調整的輸入；結果永遠先看到。 */
+:root {
+  --bg: #f3f5f1;
+  --card: #ffffff;
+  --ink: #1b2822;
+  --muted: #5d6b64;
+  --line: #d8dfd7;
+  --accent: #1f6f5c;
+  --accent-soft: #e0efe9;
+  --warn: #a8480f;
+  --warn-soft: #fbe9dc;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111713; --card: #19211c; --ink: #e5ece7; --muted: #9aaaa1;
+    --line: #2b3830; --accent: #62c4a6; --accent-soft: #1d3029;
+    --warn: #f0a070; --warn-soft: #3a2619;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111713; --card: #19211c; --ink: #e5ece7; --muted: #9aaaa1;
+  --line: #2b3830; --accent: #62c4a6; --accent-soft: #1d3029;
+  --warn: #f0a070; --warn-soft: #3a2619;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+  line-height: 1.6; padding: 20px 16px 48px;
+}
+main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: 1.6rem; font-weight: 900; margin: 0; text-wrap: balance; }
+h2 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: .95rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 14px; }
+.total strong { font-size: 1.1rem; }
+.total span { color: var(--muted); font-size: .9rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.tile.main { background: var(--accent-soft); border-color: transparent; }
+.tile .lbl { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.tile .num { font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .num small { font-size: .9rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.tile.main .num { color: var(--accent); }
+.rules { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: .95rem; }
+.rules li { padding-left: 14px; position: relative; }
+.rules li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-weight: 500; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
+input[type="number"], input[type="text"] {
+  font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.extra { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.extra .grid { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+@media (max-width: 480px) { .extra .grid { grid-template-columns: 1fr 1fr; } .extra .grid label:first-child { grid-column: 1 / -1; } }
+button {
+  font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); padding: 8px 12px;
+}
+button.add { margin-top: 12px; border-style: dashed; color: var(--accent); font-weight: 500; }
+button.del { color: var(--warn); }
+.hint { font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
+details summary { cursor: pointer; font-weight: 500; }
+.foot { font-size: .85rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { button { transition: background .15s; } button:hover { background: var(--accent-soft); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>狗狗餐盤計算</h1>
+    <p class="sub">輸入食物的熱量，就知道減重期間每餐各放幾克。</p>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <h2>每餐份量</h2>
+    <div id="result"></div>
+  </section>
+
+  <section class="card">
+    <h2>狗狗的資料</h2>
+    <div class="grid">
+      <label>目前體重 (kg)<input id="cur" type="number" step="0.1" inputmode="decimal"></label>
+      <label>這個階段目標體重 (kg)<input id="target" type="number" step="0.1" inputmode="decimal"></label>
+      <label>每天幾餐<input id="meals" type="number" step="1" min="1" inputmode="numeric"></label>
+      <label>零食額度 (% 熱量)<input id="snack" type="number" step="1" min="0" inputmode="decimal"></label>
+    </div>
+    <p class="hint">目標體重建議先抓現在體重的 85～90%，之後由獸醫評估再調整。</p>
+  </section>
+
+  <section class="card">
+    <h2>食物</h2>
+    <div class="grid">
+      <label>乾飼料名稱<input id="dryName" type="text"></label>
+      <label>乾飼料熱量 (kcal/100g)<input id="dryKcal" type="number" step="1" inputmode="decimal"></label>
+    </div>
+    <p class="hint">熱量請看飼料包裝的代謝能（kcal/kg 除以 10 就是 kcal/100g）。預設值只是示例。</p>
+    <div id="extras"></div>
+    <button class="add" id="addExtra" type="button">＋ 新增食物</button>
+    <p class="hint">濕食和蔬菜的熱量請依包裝或食品成分表填寫，預設值只是示例。</p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>進階設定</summary>
+      <div class="grid" style="margin-top:12px">
+        <label>減重係數<input id="factor" type="number" step="0.05" inputmode="decimal"></label>
+      </div>
+      <p class="hint">每日熱量 = 70 × 目標體重^0.75 × 係數。預設 1.0，由獸醫決定是否調整。</p>
+      <button type="button" id="reset" style="margin-top:12px">還原預設值</button>
+    </details>
+  </section>
+
+  <p class="foot">這是估算工具，不是處方。每日熱量和目標體重請以獸醫建議為準；有關節或慢性疾病的狗狗更要先問獸醫。連續兩餐不吃或精神變差，請先聯絡獸醫。</p>
+</main>
+
+<script>
+const KEY = "dog-plate-v1";
+const DEFAULTS = {
+  cur: 20, target: 18, meals: 3, snack: 5, factor: 1,
+  dryName: "乾飼料", dryKcal: 325,
+  extras: [
+    { name: "濕食罐頭", g: 100, kcal: 80 },
+    { name: "水煮蔬菜（高麗菜、南瓜）", g: 60, kcal: 25 }
+  ]
+};
+let S = JSON.parse(JSON.stringify(DEFAULTS));
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved && typeof saved === "object") S = Object.assign(S, saved);
+} catch (e) { /* 沒有儲存也能用 */ }
+
+const $ = (id) => document.getElementById(id);
+const num = (v) => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const fmt = (x) => Math.round(x).toLocaleString("zh-Hant");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+function renderExtras() {
+  $("extras").innerHTML = S.extras.map((x, i) => `
+    <div class="extra"><div class="grid">
+      <label>名稱<input type="text" data-i="${i}" data-k="name" id="ex-name-${i}" value="${esc(x.name)}"></label>
+      <label>每天克數<input type="number" step="1" inputmode="decimal" data-i="${i}" data-k="g" id="ex-g-${i}" value="${x.g}"></label>
+      <label>kcal/100g<input type="number" step="1" inputmode="decimal" data-i="${i}" data-k="kcal" id="ex-kcal-${i}" value="${x.kcal}"></label>
+      <button type="button" class="del" data-del="${i}" aria-label="刪除 ${esc(x.name)}">刪除</button>
+    </div></div>`).join("");
+}
+
+function renderResult() {
+  const target = num(S.target), meals = Math.max(1, Math.round(num(S.meals))), dens = num(S.dryKcal);
+  const factor = num(S.factor) || 1, snackPct = Math.max(0, num(S.snack)), cur = num(S.cur);
+  let h = "";
+  if (target <= 0 || dens <= 0) {
+    $("result").innerHTML = `<div class="warn">請填目標體重和乾飼料熱量。</div>`; return;
+  }
+  const total = 70 * Math.pow(target, 0.75) * factor;
+  const snack = total * snackPct / 100;
+  const extraKcal = S.extras.reduce((a, x) => a + num(x.g) * num(x.kcal) / 100, 0);
+  const dryKcalDay = total - snack - extraKcal;
+  const dryPerMeal = dryKcalDay / dens * 100 / meals;
+
+  h += `<div class="total"><strong>每天約 ${fmt(total)} kcal</strong><span>${target} kg 的靜止能量 × ${factor}，分 ${meals} 餐</span></div>`;
+  if (dryKcalDay <= 0) {
+    h += `<div class="warn">濕食、蔬菜和零食加起來已經超過每日熱量，請減少份量。</div>`;
+  } else {
+    h += `<div class="tiles"><div class="tile main"><div class="lbl">${esc(S.dryName || "乾飼料")}</div><div class="num">${fmt(dryPerMeal)}<small>g / 餐</small></div></div>`;
+    S.extras.forEach((x) => {
+      h += `<div class="tile"><div class="lbl">${esc(x.name || "額外食物")}</div><div class="num">${fmt(num(x.g) / meals)}<small>g / 餐</small></div></div>`;
+    });
+    h += `</div>`;
+  }
+  const lo = cur * 0.005 * 1000, hi = cur * 0.01 * 1000;
+  h += `<ul class="rules">
+    <li>零食額度每天約 <b>${fmt(snack)} kcal</b>。家人想餵零食，只能從這裡扣，餵完當天就不再加。</li>
+    <li>每週同一天、同一時間量體重，目標每週減約 <b>${fmt(lo)}～${fmt(hi)} g</b>（${cur} kg 的 0.5～1%）。</li>
+    <li>早上把今天所有的食物先秤好放進盒子，盒子空了就不再餵。</li>
+  </ul>`;
+  $("result").innerHTML = h;
+}
+
+function fillInputs() {
+  ["cur", "target", "meals", "snack", "factor", "dryName", "dryKcal"].forEach((k) => { $(k).value = S[k]; });
+  renderExtras();
+}
+
+function render() { renderResult(); save(); }
+
+["cur", "target", "meals", "snack", "factor", "dryName", "dryKcal"].forEach((k) => {
+  $(k).addEventListener("input", (e) => { S[k] = (k === "dryName") ? e.target.value : e.target.value; render(); });
+});
+$("extras").addEventListener("input", (e) => {
+  const t = e.target; if (t.dataset.i === undefined) return;
+  S.extras[+t.dataset.i][t.dataset.k] = t.value; render();
+});
+$("extras").addEventListener("click", (e) => {
+  const d = e.target.dataset.del; if (d === undefined) return;
+  S.extras.splice(+d, 1); renderExtras(); render();
+});
+$("addExtra").addEventListener("click", () => {
+  S.extras.push({ name: "新食物", g: 0, kcal: 0 }); renderExtras(); render();
+  const i = S.extras.length - 1; $("ex-name-" + i).focus();
+});
+$("reset").addEventListener("click", () => {
+  S = JSON.parse(JSON.stringify(DEFAULTS)); fillInputs(); render();
+});
+
+fillInputs(); renderResult();
+</script>
+</body>
+</html>
