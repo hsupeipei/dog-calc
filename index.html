@@ -115,6 +115,7 @@ details summary { cursor: pointer; font-weight: 500; }
     </div>
     <p class="hint">熱量請看飼料包裝的代謝能（kcal/kg 除以 10 就是 kcal/100g）。預設值只是示例。</p>
     <div id="extras"></div>
+    <p class="hint">「每天總克數」是一整天所有餐加起來的量，頁面會自動除以餐數。例如肉泥一條 6 g，三餐各給一條，就填 18。</p>
     <button class="add" id="addExtra" type="button">＋ 新增食物</button>
     <p class="hint">濕食和蔬菜的熱量請依包裝或食品成分表填寫，預設值只是示例。</p>
   </section>
@@ -152,6 +153,7 @@ try {
 const $ = (id) => document.getElementById(id);
 const num = (v) => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
 const fmt = (x) => Math.round(x).toLocaleString("zh-Hant");
+const fmt1 = (x) => x < 10 ? String(Math.round(x * 10) / 10) : fmt(x);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -160,7 +162,7 @@ function renderExtras() {
   $("extras").innerHTML = S.extras.map((x, i) => `
     <div class="extra"><div class="grid">
       <label>名稱<input type="text" data-i="${i}" data-k="name" id="ex-name-${i}" value="${esc(x.name)}"></label>
-      <label>每天克數<input type="number" step="1" inputmode="decimal" data-i="${i}" data-k="g" id="ex-g-${i}" value="${x.g}"></label>
+      <label>每天總克數<input type="number" step="1" inputmode="decimal" data-i="${i}" data-k="g" id="ex-g-${i}" value="${x.g}"></label>
       <label>kcal/100g<input type="number" step="1" inputmode="decimal" data-i="${i}" data-k="kcal" id="ex-kcal-${i}" value="${x.kcal}"></label>
       <button type="button" class="del" data-del="${i}" aria-label="刪除 ${esc(x.name)}">刪除</button>
     </div></div>`).join("");
@@ -185,7 +187,7 @@ function renderResult() {
   } else {
     h += `<div class="tiles"><div class="tile main"><div class="lbl">${esc(S.dryName || "乾飼料")}</div><div class="num">${fmt(dryPerMeal)}<small>g / 餐</small></div></div>`;
     S.extras.forEach((x) => {
-      h += `<div class="tile"><div class="lbl">${esc(x.name || "額外食物")}</div><div class="num">${fmt(num(x.g) / meals)}<small>g / 餐</small></div></div>`;
+      h += `<div class="tile"><div class="lbl">${esc(x.name || "額外食物")}</div><div class="num">${fmt1(num(x.g) / meals)}<small>g / 餐</small></div><div class="lbl">每天共 ${fmt1(num(x.g))} g</div></div>`;
     });
     h += `</div>`;
   }
